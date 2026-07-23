@@ -35,8 +35,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "clean": "rimraf dist coverage",
-    "format": "prettier --write \"{src,test,examples}/**/*.ts\" \"*.{json,md,yml}\" \".github/**/*.yml\"",
-    "format:check": "prettier --check \"{src,test,examples}/**/*.ts\" \"*.{json,md,yml}\" \".github/**/*.yml\"",
+    "format": "prettier --write \"{src,test,example}/**/*.ts\" \"*.{json,md,yml}\" \".github/**/*.yml\"",
+    "format:check": "prettier --check \"{src,test,example}/**/*.ts\" \"*.{json,md,yml}\" \".github/**/*.yml\"",
     "lint": "eslint src test --max-warnings=0",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
@@ -46,7 +46,7 @@
     "release:dry": "npm pack --dry-run",
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",
-    "test:backend": "npm test --workspace examples/backend"
+    "test:backend": "npm test --prefix example"
   },
   "peerDependencies": {
     "@nestjs/common": "^10.0.0 || ^11.0.0",
