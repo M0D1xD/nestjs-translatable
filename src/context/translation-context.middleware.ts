@@ -47,7 +47,8 @@ export class TranslationContextMiddleware implements NestMiddleware {
     const headerLocale =
       typeof headerValue === 'string' ? headerValue : undefined;
     const accepted = request.acceptsLanguages()?.[0];
-    const candidate = custom ?? queryLocale ?? headerLocale ?? accepted;
+    const acceptedLocale = accepted && accepted !== '*' ? accepted : undefined;
+    const candidate = custom ?? queryLocale ?? headerLocale ?? acceptedLocale;
 
     return this.normalize(candidate);
   }

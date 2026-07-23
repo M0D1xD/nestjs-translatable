@@ -19,13 +19,18 @@ export class TranslationResponseTransformer {
     private readonly translations: TranslationService,
   ) {}
 
-  transform<T>(value: T, mode = this.context.responseMode): T {
-    return this.visit(value, mode, new WeakMap()) as T;
+  transform<T>(
+    value: T,
+    mode = this.context.responseMode,
+    locale = this.context.locale,
+  ): T {
+    return this.visit(value, mode, locale, new WeakMap()) as T;
   }
 
   private visit(
     value: unknown,
     mode: TranslationResponseMode,
+    locale: string,
     seen: WeakMap<object, unknown>,
   ): unknown {
     if (value == null || typeof value !== 'object') return value;
@@ -41,7 +46,7 @@ export class TranslationResponseTransformer {
     if (Array.isArray(value)) {
       const output: unknown[] = [];
       seen.set(value, output);
-      value.forEach(item => output.push(this.visit(item, mode, seen)));
+      value.forEach(item => output.push(this.visit(item, mode, locale, seen)));
       return output;
     }
 
@@ -56,24 +61,24 @@ export class TranslationResponseTransformer {
 
     for (const [key, item] of Object.entries(source)) {
       if (columnKeys.has(key)) continue;
-      output[key] = this.visit(item, mode, seen);
+      output[key] = this.visit(item, mode, locale, seen);
     }
 
     for (const column of columns) {
       const key = String(column.propertyKey);
       const raw = source[key];
       if (mode === 'raw') {
-        output[key] = this.visit(raw, mode, seen);
+        output[key] = this.visit(raw, mode, locale, seen);
         continue;
       }
       const localized = this.translations.resolve(
         raw,
-        this.context.locale,
+        locale,
         column.fallbackLocale ?? this.context.fallbackLocale,
         column.fallbackStrategy ?? this.options.fallbackStrategy,
       );
       if (mode === 'both') {
-        output[`${key}Translations`] = this.visit(raw, mode, seen);
+        output[`${key}Translations`] = this.visit(raw, mode, locale, seen);
       }
       output[key] = localized;
     }

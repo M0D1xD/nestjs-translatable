@@ -53,6 +53,26 @@ describe('TranslationResponseTransformer', () => {
     expect(result.nameTranslations).toEqual({ en: 'Chair' });
   });
 
+  it('uses an explicit locale override instead of the request context locale', () => {
+    const context = new TranslationContextService(options as any);
+    const service = new TranslationService(options as any, context);
+    const transformer = new TranslationResponseTransformer(
+      options as any,
+      context,
+      service,
+    );
+    const product = new ProductFixture();
+    product.name = { en: 'Chair', nl: 'Stoel', fr: 'Chaise' };
+    product.details = { en: 'Details' };
+
+    const result = context.run(
+      { locale: 'nl', fallbackLocale: 'en', responseMode: 'localized' },
+      () => transformer.transform(product, undefined, 'fr'),
+    ) as any;
+
+    expect(result.name).toBe('Chaise');
+  });
+
   it('does not expose a live reference to the entity translation map in both mode', () => {
     const context = new TranslationContextService(options as any);
     const service = new TranslationService(options as any, context);

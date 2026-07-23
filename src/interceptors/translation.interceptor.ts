@@ -37,6 +37,7 @@ export class TranslationInterceptor implements NestInterceptor {
           this.transformer.transform(
             value,
             route?.mode ?? this.context.responseMode,
+            route?.locale ?? this.context.locale,
           ),
         ),
       );
