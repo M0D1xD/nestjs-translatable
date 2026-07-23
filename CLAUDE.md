@@ -90,7 +90,7 @@ property no longer holds an object — this is the guard against the
 ### `mutateResponses` footgun
 
 `TranslationResponseTransformer` normally clones response objects. With
-`mutateResponses: true` it returns the *same* entity instances, overwriting
+`mutateResponses: true` it returns the _same_ entity instances, overwriting
 translatable columns in place with the localized scalar — only safe for
 entity instances freshly fetched per-request and discarded afterward, never
 for cached/reused instances. `TranslationService.set/remove` detect and throw
@@ -113,7 +113,7 @@ apps should use aggregation operators like `$ifNull` directly.
 
 Every constructor parameter in this package uses an explicit `@Inject(Token)`
 instead of relying on TypeScript's implicit `design:paramtypes` metadata.
-Reason: that implicit metadata requires the *consuming* app's build to emit
+Reason: that implicit metadata requires the _consuming_ app's build to emit
 `emitDecoratorMetadata`, which esbuild/SWC-based toolchains (Vite, Vitest,
 `@nestjs/cli --builder swc` without the metadata plugin) commonly don't —
 silently dropping later constructor parameters instead of throwing. Keep new

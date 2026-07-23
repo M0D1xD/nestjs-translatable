@@ -13,4 +13,3 @@ export const Locale = createParamDecorator(
     return request.translationContext?.locale ?? getConfiguredDefaultLocale();
   },
 );
-
