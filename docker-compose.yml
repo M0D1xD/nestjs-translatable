@@ -1,0 +1,50 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: nestjs-translatable-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: translatable
+      POSTGRES_PASSWORD: translatable
+      POSTGRES_DB: translatable
+    ports:
+      - '5433:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U translatable -d translatable']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  mysql:
+    image: mysql:8.4
+    container_name: nestjs-translatable-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: translatable
+      MYSQL_DATABASE: translatable
+      MYSQL_USER: translatable
+      MYSQL_PASSWORD: translatable
+    ports:
+      - '3307:3306'
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'mysqladmin',
+          'ping',
+          '-h',
+          'localhost',
+          '-utranslatable',
+          '-ptranslatable',
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  postgres_data:
+  mysql_data:
