@@ -4,6 +4,9 @@ import {
   MiddlewareConsumer,
   Module,
   NestModule,
+  type CallHandler,
+  type ExecutionContext,
+  type NestInterceptor,
   type Provider,
 } from '@nestjs/common';
 import { APP_INTERCEPTOR, Reflector } from '@nestjs/core';
@@ -19,17 +22,30 @@ import type {
   TranslatableModuleOptions,
 } from './types';
 
+const interceptorProvider: Provider = {
+  provide: APP_INTERCEPTOR,
+  inject: [TRANSLATABLE_MODULE_OPTIONS, TranslationInterceptor],
+  useFactory: (
+    options: TranslatableModuleOptions,
+    interceptor: TranslationInterceptor,
+  ): NestInterceptor =>
+    options.registerInterceptor === false
+      ? {
+          intercept: (_ctx: ExecutionContext, next: CallHandler) =>
+            next.handle(),
+        }
+      : interceptor,
+};
+
 const coreProviders: Provider[] = [
   Reflector,
   TranslationContextService,
   TranslationContextMiddleware,
   TranslationService,
+  TranslationInterceptor,
   TranslationResponseTransformer,
   TranslationQueryService,
-  {
-    provide: APP_INTERCEPTOR,
-    useClass: TranslationInterceptor,
-  },
+  interceptorProvider,
 ];
 
 @Module({})
@@ -52,6 +68,7 @@ export class TranslatableModule implements NestModule {
         TRANSLATABLE_MODULE_OPTIONS,
         TranslationContextService,
         TranslationService,
+        TranslationInterceptor,
         TranslationResponseTransformer,
         TranslationQueryService,
       ],
@@ -79,6 +96,7 @@ export class TranslatableModule implements NestModule {
         TRANSLATABLE_MODULE_OPTIONS,
         TranslationContextService,
         TranslationService,
+        TranslationInterceptor,
         TranslationResponseTransformer,
         TranslationQueryService,
       ],

@@ -4,7 +4,7 @@ import 'reflect-metadata';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { TranslationQueryService } from '../../src';
+import { TranslationInterceptor, TranslationQueryService } from '../../src';
 import { AppModule } from '../src/app.module';
 import { ProductEntity } from '../src/product.entity';
 import { waitForDataSource } from './wait-for-database';
@@ -40,6 +40,7 @@ describe('Products API (PostgreSQL, requires docker compose up)', () => {
     }).compile();
 
     app = moduleRef.createNestApplication();
+    app.useGlobalInterceptors(app.get(TranslationInterceptor));
     await app.init();
 
     dataSource = moduleRef.get(DataSource);

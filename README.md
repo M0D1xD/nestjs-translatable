@@ -83,6 +83,35 @@ locale-resolution middleware to every route and registers the response
 interceptor once for the whole app, so you only call `forRoot`/`forRootAsync`
 in your root module.
 
+### Registering the interceptor from `main.ts` instead
+
+By default `forRoot`/`forRootAsync` register `TranslationInterceptor` for you
+via `APP_INTERCEPTOR`. If you'd rather attach it explicitly — e.g. to control
+its ordering relative to other global interceptors — pass
+`registerInterceptor: false` and attach it yourself in `main.ts`:
+
+```ts
+TranslatableModule.forRoot({
+  // ...
+  registerInterceptor: false,
+});
+```
+
+```ts
+import { NestFactory } from '@nestjs/core';
+import { TranslationInterceptor } from 'nestjs-translatable';
+import { AppModule } from './app.module';
+
+async function bootstrap() {
+  const app = await NestFactory.create(AppModule);
+  app.useGlobalInterceptors(app.get(TranslationInterceptor));
+  await app.listen(3000);
+}
+```
+
+The locale-resolution middleware and services still come from
+`TranslatableModule.forRoot()` — only the interceptor's attachment moves.
+
 Use `forRootAsync` when the options depend on other providers (e.g. reading
 supported locales from a config service):
 
