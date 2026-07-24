@@ -1,8 +1,8 @@
-import { TranslatableColumn } from '../src';
+import { TranslatableColumn, type TranslationMap } from '../src';
 
 export class BaseFixture {
   @TranslatableColumn({ column: { type: 'jsonb', nullable: true } })
-  name!: Record<string, string>;
+  name!: TranslationMap;
 }
 
 export class ProductFixture extends BaseFixture {
@@ -10,7 +10,18 @@ export class ProductFixture extends BaseFixture {
     column: { type: 'jsonb', nullable: true },
     translation: { fallbackLocale: 'fr' },
   })
-  details!: Record<string, string>;
+  details!: TranslationMap;
 
   price = 10;
+}
+
+export class LegacyFixture {
+  @TranslatableColumn({ column: { type: 'jsonb', nullable: false } })
+  name!: TranslationMap;
+
+  @TranslatableColumn({
+    column: { type: 'jsonb', nullable: true },
+    translation: { sourceLocale: 'de' },
+  })
+  description!: TranslationMap;
 }

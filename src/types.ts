@@ -1,5 +1,5 @@
 import type { Type } from '@nestjs/common';
-import type { ColumnOptions } from 'typeorm';
+import type { ColumnOptions, DataSource } from 'typeorm';
 
 export type TranslationMap<T = string> = Record<string, T | null | undefined>;
 
@@ -11,6 +11,12 @@ export type TranslationResponseMode = 'localized' | 'raw' | 'both';
 export interface TranslationBehaviorOptions {
   fallbackLocale?: string;
   fallbackStrategy?: TranslationFallbackStrategy;
+  /**
+   * Locale that a pre-existing, not-yet-translatable scalar column's value
+   * should be backfilled under when the migration generator converts it to
+   * JSON. Defaults to the module's `defaultLocale` when omitted.
+   */
+  sourceLocale?: string;
 }
 
 export interface TranslatableColumnOptions {
@@ -71,4 +77,38 @@ export interface LocalizedExpressionOptions {
   property: string;
   locale?: string;
   fallbackLocale?: string;
+}
+
+export interface TranslatableMigrationOptions {
+  dataSource: DataSource;
+  supportedLocales: string[];
+  defaultLocale: string;
+  /** Restrict generation to these entity classes. Defaults to every entity registered on the DataSource. */
+  entities?: Type<unknown>[];
+  /** Directory the migration file is written to. Defaults to './migrations'. */
+  outputDir?: string;
+  /** Base name used to build the migration class/file name. Defaults to 'TranslatableColumns'. */
+  name?: string;
+  /** Compute the plan without writing a migration file. Defaults to false. */
+  dryRun?: boolean;
+}
+
+export type TranslatableMigrationAction = 'create' | 'convert' | 'skip';
+
+export interface TranslatableMigrationColumnPlan {
+  table: string;
+  column: string;
+  action: TranslatableMigrationAction;
+  sourceLocale?: string;
+  reason?: string;
+}
+
+export interface TranslatableMigrationPlan {
+  className: string;
+  fileName: string;
+  filePath?: string;
+  upStatements: string[];
+  downStatements: string[];
+  columns: TranslatableMigrationColumnPlan[];
+  written: boolean;
 }

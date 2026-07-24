@@ -294,6 +294,65 @@ MongoDB applications should use aggregation expressions such as `$ifNull`
 because TypeORM's SQL `QueryBuilder` is not available for MongoDB — there is
 intentionally no MongoDB query adapter.
 
+## Migration generator
+
+When you add `@TranslatableColumn()` to a column that used to be a plain
+scalar (or add a brand-new translatable column), `generateTranslatableMigrations`
+diffs your entities against the real database schema and writes a TypeORM
+migration that brings them in sync **without losing data**: existing scalar
+values are backfilled into the JSON column under one locale key before the
+old column is dropped, and the generated `down()` reverses it. Postgres and
+MySQL/MariaDB are supported, matching `TranslationQueryService`; there is no
+MongoDB migration adapter for the same reason there is no MongoDB query
+adapter.
+
+It's a build-time tool, not part of the Nest module — it takes a TypeORM
+`DataSource` directly (the same one your app already uses for
+`typeorm migration:run`), so `TranslatableModule` doesn't need one injected.
+
+Programmatic usage:
+
+```ts
+import { generateTranslatableMigrations } from 'nestjs-translatable';
+import { dataSource } from './data-source';
+
+await generateTranslatableMigrations({
+  dataSource,
+  supportedLocales: ['en', 'nl', 'fr'],
+  defaultLocale: 'en',
+  outputDir: './migrations',
+});
+```
+
+Or via the bundled CLI, pointed at a compiled module that exports a
+`DataSource` (the same file you already point `typeorm migration:run` at):
+
+```bash
+npx nestjs-translatable migration:generate \
+  --data-source ./dist/data-source.js \
+  --locales en,nl,fr \
+  --default-locale en \
+  --output ./migrations
+```
+
+Add `--dry-run` to see the plan (per-column `create`/`convert`/`skip` and the
+would-be file name) without writing anything. A column that used to hold a
+value in a locale other than `defaultLocale` can override where its legacy
+value gets backfilled with a per-column `sourceLocale`:
+
+```ts
+@TranslatableColumn({
+  column: { type: 'jsonb' },
+  translation: { sourceLocale: 'de' },
+})
+name!: TranslationMap;
+```
+
+This tool only manages the single translatable column's type, nullability,
+and default — it's not a general schema-diff tool. Indexes, uniqueness
+constraints, or foreign keys on that column aren't touched, and it never
+manages brand-new tables (run a regular migration for those first).
+
 ## Security
 
 - Supported locales are allow-listed by default.

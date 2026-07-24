@@ -144,3 +144,6 @@ vite.config.ts.timestamp-*
 
 # Claude files
 .claude/
+
+# Local smoke-test scratch dir
+.smoke-test/
