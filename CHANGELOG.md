@@ -1,3 +1,11 @@
+# [1.2.0](https://github.com/M0D1xD/nestjs-translatable/compare/v1.1.0...v1.2.0) (2026-07-24)
+
+
+### Features
+
+* add option to register TranslationInterceptor manually ([c612976](https://github.com/M0D1xD/nestjs-translatable/commit/c61297645cc987b62386ea3e26cd659c9e0bfb26))
+* introduce @TranslatableProperty decorator for DTOs ([7494935](https://github.com/M0D1xD/nestjs-translatable/commit/74949351867924ac4cffce5a0b385b3c4f57ee44))
+
 # [1.1.0](https://github.com/M0D1xD/nestjs-translatable/compare/v1.0.0...v1.1.0) (2026-07-24)
 
 
