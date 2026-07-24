@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { TranslationQueryService } from '../../src';
+import { LocalePolicy, TranslationQueryService } from '../../src';
 import { MysqlProductEntity } from '../src/mysql-product.entity';
 import { waitForDataSource } from './wait-for-database';
 
@@ -56,10 +56,17 @@ describe('MySQL translatable columns (requires docker compose up)', () => {
       }),
     );
 
-    const translationQuery = new TranslationQueryService({
-      locale: 'nl',
-      fallbackLocale: 'en',
-    } as any);
+    const translationQuery = new TranslationQueryService(
+      {
+        locale: 'nl',
+        fallbackLocale: 'en',
+      } as any,
+      new LocalePolicy({
+        defaultLocale: 'en',
+        fallbackLocale: 'en',
+        supportedLocales: ['en', 'nl'],
+      } as any),
+    );
     const builder = repository.createQueryBuilder('product');
     translationQuery.addSelect(
       builder,

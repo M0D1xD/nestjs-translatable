@@ -1,18 +1,19 @@
-import type { LocalizedExpressionOptions } from '../types';
+import type { LocalizedExpressionInput } from '../types';
 import type { TranslationQueryAdapter } from './translation-query.adapter';
 
 export class MysqlTranslationQueryAdapter implements TranslationQueryAdapter {
   readonly driver = 'mysql';
 
   localizedExpression(
-    options: Required<LocalizedExpressionOptions>,
+    options: LocalizedExpressionInput,
     parameters: Record<string, unknown>,
     paramPrefix: string,
   ): string {
-    const localeParam = `${paramPrefix}LocalePath`;
-    const fallbackParam = `${paramPrefix}FallbackLocalePath`;
-    parameters[localeParam] = `$.${options.locale}`;
-    parameters[fallbackParam] = `$.${options.fallbackLocale}`;
-    return `COALESCE(JSON_UNQUOTE(JSON_EXTRACT(${options.alias}.${options.property}, :${localeParam})), JSON_UNQUOTE(JSON_EXTRACT(${options.alias}.${options.property}, :${fallbackParam})))`;
+    const parts = options.locales.map((locale, index) => {
+      const param = `${paramPrefix}LocalePath${index}`;
+      parameters[param] = `$.${locale}`;
+      return `JSON_UNQUOTE(JSON_EXTRACT(${options.alias}.${options.property}, :${param}))`;
+    });
+    return `COALESCE(${parts.join(', ')})`;
   }
 }

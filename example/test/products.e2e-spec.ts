@@ -4,7 +4,11 @@ import 'reflect-metadata';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { TranslationInterceptor, TranslationQueryService } from '../../src';
+import {
+  LocalePolicy,
+  TranslationInterceptor,
+  TranslationQueryService,
+} from '../../src';
 import { AppModule } from '../src/app.module';
 import { ProductEntity } from '../src/product.entity';
 import { waitForDataSource } from './wait-for-database';
@@ -167,6 +171,11 @@ describe('Products API (PostgreSQL, requires docker compose up)', () => {
       // The service only needs `.locale`/`.fallbackLocale`; a minimal stub
       // is sufficient outside of an HTTP request context.
       { locale: 'fr', fallbackLocale: 'en' } as any,
+      new LocalePolicy({
+        defaultLocale: 'en',
+        fallbackLocale: 'en',
+        supportedLocales: ['en', 'nl', 'fr'],
+      } as any),
     );
 
     const repository = dataSource.getRepository(ProductEntity);

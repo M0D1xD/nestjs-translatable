@@ -1,9 +1,9 @@
-import type { LocalizedExpressionOptions } from '../types';
+import type { LocalizedExpressionInput } from '../types';
 
 export interface TranslationQueryAdapter {
   readonly driver: string;
   localizedExpression(
-    options: Required<LocalizedExpressionOptions>,
+    options: LocalizedExpressionInput,
     parameters: Record<string, unknown>,
     paramPrefix: string,
   ): string;
