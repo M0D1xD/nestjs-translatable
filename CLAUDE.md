@@ -72,13 +72,16 @@ subclassed entities inherit translatable columns from their parents. This
 storage is the single source of truth consulted by both
 `TranslationService` and `TranslationResponseTransformer`.
 
-### Locale resolution logic (`TranslationService.resolve` / transformer)
+### Locale resolution logic (`LocalePolicy`)
 
-Candidate order when resolving a value for a locale: exact locale → base
-language (`en-US` → `en`) → configured fallback locale → module default
-locale. If none match, `fallbackStrategy` decides what happens to a miss:
-`'default-locale'` (already covered above), `'first-available'` (return any
-non-null translation), `'null'`, or `'throw'`.
+`LocalePolicy` owns request locale normalization and the candidate order used
+when resolving a value for a locale: exact locale → base language (`en-US` →
+`en`) → configured fallback locale → module default locale. If none match,
+`fallbackStrategy` decides what happens to a miss: `'default-locale'` (already
+covered above), `'first-available'` (return any non-null translation),
+`'null'`, or `'throw'`. Middleware, `TranslationService.resolve`, and SQL query
+adapters all use this policy so in-process reads and SQL sort/filter agree on
+candidates (SQL cannot implement `first-available` / `throw`).
 
 `TranslationService.set`/`setMany`/`remove` write into the translation map
 without clobbering other locales, and validate: locale must be in
@@ -102,12 +105,12 @@ Normal entity reads are localized post-hydration by the interceptor, but
 `ORDER BY`/`WHERE` on a translated value must happen in SQL.
 `TranslationQueryService` (`src/query/translation-query.service.ts`) picks a
 `TranslationQueryAdapter` based on `builder.connection.options.type`
-(`postgres` → `COALESCE(col ->> :locale, col ->> :fallback)`; `mysql`/`mariadb`
-→ `COALESCE(JSON_UNQUOTE(JSON_EXTRACT(...)), ...)`), parameterizes locale
-values (never string-interpolated), and validates `alias`/`property` as safe
-SQL identifiers before building the expression. There is intentionally no
-MongoDB adapter — TypeORM's SQL `QueryBuilder` doesn't apply there; Mongo
-apps should use aggregation operators like `$ifNull` directly.
+(`postgres` / `mysql`/`mariadb`), asks `LocalePolicy.resolutionCandidates` for
+the COALESCE key list, parameterizes locale values (never string-interpolated),
+and validates `alias`/`property` as safe SQL identifiers before building the
+expression. There is intentionally no MongoDB adapter — TypeORM's SQL
+`QueryBuilder` doesn't apply there; Mongo apps should use aggregation
+operators like `$ifNull` directly.
 
 ### Dependency injection convention
 

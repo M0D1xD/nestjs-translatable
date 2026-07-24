@@ -220,9 +220,10 @@ export class ProductsService {
 - `setMany(entity, property, values)` writes several locales at once.
 - `remove(entity, property, locale)` deletes a single locale from the map.
 - `resolve(value, locale?, fallbackLocale?, strategy?)` resolves a
-  translation map to a single value using the same candidate order as the
-  response interceptor (exact locale → base language → fallback locale →
-  module default locale), applying `fallbackStrategy` if nothing matches.
+  translation map to a single value via `LocalePolicy` (exact locale → base
+  language → fallback locale → module default locale), applying
+  `fallbackStrategy` if nothing matches. SQL `addSelect`/`orderBy` use the
+  same candidate list.
 
 All of `set`/`setMany`/`remove` validate that the locale is in
 `supportedLocales` (unless `strictLocales: false`) and reject locales
@@ -352,10 +353,12 @@ this.translationQuery.orderBy(query, {
 return query.getMany();
 ```
 
-The PostgreSQL adapter generates a parameterized `COALESCE(column ->> locale,
-column ->> fallback)` expression. The MySQL/MariaDB adapter uses
-`COALESCE(JSON_UNQUOTE(JSON_EXTRACT(...)), ...)`. The adapter is picked
-automatically from `builder.connection.options.type`.
+The PostgreSQL and MySQL/MariaDB adapters generate a parameterized
+`COALESCE(...)` over the same locale candidate list used by
+`TranslationService.resolve` / `LocalePolicy` (exact locale → base language →
+fallback locale → module default locale). `fallbackStrategy` values such as
+`first-available` and `throw` apply only to in-process resolution, not to SQL.
+The adapter is picked automatically from `builder.connection.options.type`.
 
 MongoDB applications should use aggregation expressions such as `$ifNull`
 because TypeORM's SQL `QueryBuilder` is not available for MongoDB — there is
