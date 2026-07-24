@@ -5,6 +5,7 @@ export * from './decorators/response.decorator';
 export * from './decorators/translatable-column.decorator';
 export * from './decorators/translatable-property.decorator';
 export * from './interceptors/translation.interceptor';
+export * from './locale/locale-policy';
 export * from './metadata/translation-metadata.storage';
 export * from './migration/cli-args';
 export * from './migration/migration-dialect.adapter';

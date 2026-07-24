@@ -14,6 +14,7 @@ import { TRANSLATABLE_MODULE_OPTIONS } from './constants';
 import { TranslationContextMiddleware } from './context/translation-context.middleware';
 import { TranslationContextService } from './context/translation-context.service';
 import { TranslationInterceptor } from './interceptors/translation.interceptor';
+import { LocalePolicy } from './locale/locale-policy';
 import { TranslationQueryService } from './query/translation-query.service';
 import { TranslationService } from './services/translation.service';
 import { TranslationResponseTransformer } from './transformers/translation-response.transformer';
@@ -39,6 +40,7 @@ const interceptorProvider: Provider = {
 
 const coreProviders: Provider[] = [
   Reflector,
+  LocalePolicy,
   TranslationContextService,
   TranslationContextMiddleware,
   TranslationService,
@@ -66,6 +68,7 @@ export class TranslatableModule implements NestModule {
       ],
       exports: [
         TRANSLATABLE_MODULE_OPTIONS,
+        LocalePolicy,
         TranslationContextService,
         TranslationService,
         TranslationInterceptor,
@@ -94,6 +97,7 @@ export class TranslatableModule implements NestModule {
       ],
       exports: [
         TRANSLATABLE_MODULE_OPTIONS,
+        LocalePolicy,
         TranslationContextService,
         TranslationService,
         TranslationInterceptor,

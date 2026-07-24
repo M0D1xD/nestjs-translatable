@@ -1,6 +1,7 @@
 import { Inject, Injectable, type NestMiddleware } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
 import { TRANSLATABLE_MODULE_OPTIONS } from '../constants';
+import { LocalePolicy } from '../locale/locale-policy';
 import type { TranslatableModuleOptions } from '../types';
 import { TranslationContextService } from './translation-context.service';
 
@@ -11,6 +12,8 @@ export class TranslationContextMiddleware implements NestMiddleware {
     private readonly options: TranslatableModuleOptions,
     @Inject(TranslationContextService)
     private readonly context: TranslationContextService,
+    @Inject(LocalePolicy)
+    private readonly localePolicy: LocalePolicy,
   ) {}
 
   use(request: Request, _response: Response, next: NextFunction): void {
@@ -50,25 +53,6 @@ export class TranslationContextMiddleware implements NestMiddleware {
     const acceptedLocale = accepted && accepted !== '*' ? accepted : undefined;
     const candidate = custom ?? queryLocale ?? headerLocale ?? acceptedLocale;
 
-    return this.normalize(candidate);
-  }
-
-  private normalize(candidate?: string): string {
-    if (!candidate) return this.options.defaultLocale;
-
-    const exact = this.options.supportedLocales.find(
-      locale => locale.toLowerCase() === candidate.toLowerCase(),
-    );
-    if (exact) return exact;
-
-    const base = candidate.split('-')[0];
-    const baseMatch = this.options.supportedLocales.find(
-      locale => locale.toLowerCase() === base?.toLowerCase(),
-    );
-    if (baseMatch) return baseMatch;
-
-    return this.options.strictLocales === false
-      ? candidate
-      : this.options.defaultLocale;
+    return this.localePolicy.normalize(candidate);
   }
 }

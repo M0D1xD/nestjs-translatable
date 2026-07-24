@@ -86,6 +86,13 @@ export interface LocalizedExpressionOptions {
   fallbackLocale?: string;
 }
 
+/** Input to dialect adapters after LocalePolicy expands locale fallbacks. */
+export interface LocalizedExpressionInput {
+  alias: string;
+  property: string;
+  locales: string[];
+}
+
 export interface TranslatableMigrationOptions {
   dataSource: DataSource;
   supportedLocales: string[];

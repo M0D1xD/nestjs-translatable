@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { describe, expect, it } from 'vitest';
 import {
+  LocalePolicy,
   TranslationContextService,
   TranslationResponseTransformer,
   TranslationService,
@@ -14,10 +15,18 @@ const options = {
   responseMode: 'localized',
 } as const;
 
+function createService(context: TranslationContextService) {
+  return new TranslationService(
+    options as any,
+    context,
+    new LocalePolicy(options as any),
+  );
+}
+
 describe('TranslationResponseTransformer', () => {
   it('localizes entities without mutating them', () => {
     const context = new TranslationContextService(options as any);
-    const service = new TranslationService(options as any, context);
+    const service = createService(context);
     const transformer = new TranslationResponseTransformer(
       options as any,
       context,
@@ -39,7 +48,7 @@ describe('TranslationResponseTransformer', () => {
 
   it('can return localized and raw values together', () => {
     const context = new TranslationContextService(options as any);
-    const service = new TranslationService(options as any, context);
+    const service = createService(context);
     const transformer = new TranslationResponseTransformer(
       options as any,
       context,
@@ -55,7 +64,7 @@ describe('TranslationResponseTransformer', () => {
 
   it('uses an explicit locale override instead of the request context locale', () => {
     const context = new TranslationContextService(options as any);
-    const service = new TranslationService(options as any, context);
+    const service = createService(context);
     const transformer = new TranslationResponseTransformer(
       options as any,
       context,
@@ -75,7 +84,7 @@ describe('TranslationResponseTransformer', () => {
 
   it('does not expose a live reference to the entity translation map in both mode', () => {
     const context = new TranslationContextService(options as any);
-    const service = new TranslationService(options as any, context);
+    const service = createService(context);
     const transformer = new TranslationResponseTransformer(
       options as any,
       context,

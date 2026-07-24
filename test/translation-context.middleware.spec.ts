@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import { describe, expect, it } from 'vitest';
-import { TranslationContextService } from '../src';
+import { LocalePolicy, TranslationContextService } from '../src';
 import { TranslationContextMiddleware } from '../src/context/translation-context.middleware';
 
 const options = {
@@ -15,6 +15,7 @@ describe('TranslationContextMiddleware', () => {
     const middleware = new TranslationContextMiddleware(
       options as any,
       context,
+      new LocalePolicy(options as any),
     );
     const request = {
       query: {},

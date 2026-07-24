@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { of } from 'rxjs';
 import { describe, expect, it } from 'vitest';
 import {
+  LocalePolicy,
   TranslationContextService,
   TranslationInterceptor,
   TranslationResponseTransformer,
@@ -19,7 +20,11 @@ const options = {
 describe('TranslationInterceptor', () => {
   it('honors a per-route locale override from @TranslationResponse()', () => {
     const context = new TranslationContextService(options as any);
-    const service = new TranslationService(options as any, context);
+    const service = new TranslationService(
+      options as any,
+      context,
+      new LocalePolicy(options as any),
+    );
     const transformer = new TranslationResponseTransformer(
       options as any,
       context,

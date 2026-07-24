@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { describe, expect, it } from 'vitest';
 import {
+  LocalePolicy,
   TranslatableProperty,
   TranslationContextService,
   TranslationResponseTransformer,
@@ -41,7 +42,11 @@ describe('TranslatableProperty', () => {
 
   it('lets the transformer localize DTO instances nested inside a paginated wrapper', () => {
     const context = new TranslationContextService(options as any);
-    const service = new TranslationService(options as any, context);
+    const service = new TranslationService(
+      options as any,
+      context,
+      new LocalePolicy(options as any),
+    );
     const transformer = new TranslationResponseTransformer(
       options as any,
       context,

@@ -1,6 +1,10 @@
 import 'reflect-metadata';
 import { describe, expect, it } from 'vitest';
-import { TranslationContextService, TranslationService } from '../src';
+import {
+  LocalePolicy,
+  TranslationContextService,
+  TranslationService,
+} from '../src';
 import { ProductFixture } from './fixtures';
 
 const options = {
@@ -11,7 +15,8 @@ const options = {
 
 function createService() {
   const context = new TranslationContextService(options as any);
-  return new TranslationService(options as any, context);
+  const localePolicy = new LocalePolicy(options as any);
+  return new TranslationService(options as any, context, localePolicy);
 }
 
 describe('TranslationService', () => {
