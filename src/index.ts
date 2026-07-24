@@ -3,6 +3,7 @@ export * from './context/translation-context.service';
 export * from './decorators/locale.decorator';
 export * from './decorators/response.decorator';
 export * from './decorators/translatable-column.decorator';
+export * from './decorators/translatable-property.decorator';
 export * from './interceptors/translation.interceptor';
 export * from './metadata/translation-metadata.storage';
 export * from './migration/cli-args';

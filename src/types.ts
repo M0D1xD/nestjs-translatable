@@ -62,6 +62,13 @@ export interface TranslatableModuleOptions {
   strictLocales?: boolean;
   mutateResponses?: boolean;
   localeResolvers?: LocaleResolver[];
+  /**
+   * Whether to automatically register `TranslationInterceptor` as a global
+   * `APP_INTERCEPTOR`. Defaults to true. Set to false to attach it yourself
+   * (e.g. `app.useGlobalInterceptors(app.get(TranslationInterceptor))` in
+   * `main.ts`) instead of having it wired up implicitly by this module.
+   */
+  registerInterceptor?: boolean;
 }
 
 export interface TranslatableModuleAsyncOptions {

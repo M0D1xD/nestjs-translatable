@@ -13,6 +13,7 @@ import { ProductsModule } from './products.module';
       supportedLocales: ['en', 'nl', 'fr'],
       responseMode: 'localized',
       fallbackStrategy: 'first-available',
+      registerInterceptor: false,
     }),
     ProductsModule,
   ],

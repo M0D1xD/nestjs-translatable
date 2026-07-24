@@ -83,6 +83,35 @@ locale-resolution middleware to every route and registers the response
 interceptor once for the whole app, so you only call `forRoot`/`forRootAsync`
 in your root module.
 
+### Registering the interceptor from `main.ts` instead
+
+By default `forRoot`/`forRootAsync` register `TranslationInterceptor` for you
+via `APP_INTERCEPTOR`. If you'd rather attach it explicitly — e.g. to control
+its ordering relative to other global interceptors — pass
+`registerInterceptor: false` and attach it yourself in `main.ts`:
+
+```ts
+TranslatableModule.forRoot({
+  // ...
+  registerInterceptor: false,
+});
+```
+
+```ts
+import { NestFactory } from '@nestjs/core';
+import { TranslationInterceptor } from 'nestjs-translatable';
+import { AppModule } from './app.module';
+
+async function bootstrap() {
+  const app = await NestFactory.create(AppModule);
+  app.useGlobalInterceptors(app.get(TranslationInterceptor));
+  await app.listen(3000);
+}
+```
+
+The locale-resolution middleware and services still come from
+`TranslatableModule.forRoot()` — only the interceptor's attachment moves.
+
 Use `forRootAsync` when the options depend on other providers (e.g. reading
 supported locales from a config service):
 
@@ -259,6 +288,44 @@ exportData() {}
 - `@SkipTranslation()` disables the interceptor entirely for that route.
 - `@LocalizedTranslations()` explicitly forces the default resolved-string
   behavior, useful when overriding a controller-level default.
+
+### DTOs and paginated responses (e.g. `nestjs-paginate`)
+
+The interceptor detects translatable properties by walking the response
+object graph and checking each object's constructor against the metadata
+registered by `@TranslatableColumn()`. That works transparently for entity
+instances nested anywhere in the response — including inside arrays and
+wrapper objects like the `{ data, meta, links }` shape `nestjs-paginate`
+returns — as long as the array items are still instances of the original
+entity class.
+
+It stops working once those items are no longer the entity: for example if
+you define a separate Swagger response DTO for `@ApiOkResponsePaginated()`,
+or map entities through `class-transformer`'s `plainToInstance()`. Those
+produce a different class (or, via `ClassSerializerInterceptor`, a plain
+object) that never had `@TranslatableColumn()` applied to it, so there's no
+metadata to find.
+
+Use `@TranslatableProperty()` to register that DTO's property directly,
+without requiring TypeORM's `@Column()`:
+
+```ts
+import { TranslatableProperty, TranslationMap } from 'nestjs-translatable';
+
+export class ProductResponseDto {
+  id: string;
+
+  @TranslatableProperty()
+  name: TranslationMap;
+
+  price: string;
+}
+```
+
+Now `TranslationResponseTransformer` resolves `name` to a localized string
+wherever a `ProductResponseDto` instance appears in the response — including
+inside a `nestjs-paginate` `data` array — the same way it already does for
+entities.
 
 ## Query translated values
 
