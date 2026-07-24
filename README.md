@@ -1,13 +1,48 @@
 # NestJS Translatable
 
+[![npm version](https://img.shields.io/npm/v/nestjs-translatable.svg)](https://www.npmjs.com/package/nestjs-translatable)
+[![license](https://img.shields.io/npm/l/nestjs-translatable.svg)](./LICENSE)
+[![node](https://img.shields.io/node/v/nestjs-translatable.svg)](package.json)
+
 Database-aware translatable JSON columns for NestJS and TypeORM, inspired by
 Laravel Translatable.
+
+## Overview
+
+Multi-language content usually ends up either duplicated across parallel
+columns (`name_en`, `name_nl`, `name_fr`, ...) or spread across a separate
+translations table with its own joins and repositories. `nestjs-translatable`
+takes a third approach: one JSON/JSONB column per translatable field, holding
+all locales in a single map (`{ "en": "...", "nl": "...", "fr": "..." }`), and
+a request pipeline that resolves the right locale automatically.
+
+In practice that means:
+
+- **`@TranslatableColumn()`** — a decorator you drop onto any TypeORM entity
+  property to mark it as translatable. It wraps `@Column()`, so it works
+  wherever a column already works, and it needs no base entity or schema
+  migration beyond a normal JSON column.
+- **Automatic locale resolution** — every request gets a locale worked out
+  from `?lang=`, an `x-language` header, `Accept-Language`, or your own
+  custom resolvers, with a configurable fallback chain when a translation is
+  missing.
+- **Automatic response localization** — controllers keep returning entities
+  as-is; a global interceptor walks the response and replaces each
+  translatable column with the resolved string for the current request's
+  locale, with per-route opt-outs when you need the raw map instead.
+- **SQL-level sorting and filtering** — because the interceptor only
+  localizes after the data is fetched, sorting or filtering by a translated
+  value needs a small query-builder helper that generates parameterized
+  `COALESCE`/`JSON_EXTRACT` expressions for Postgres and MySQL.
+
+Supported backends: PostgreSQL (`jsonb`), MySQL/MariaDB (`json`), and
+MongoDB (embedded objects, no query-builder support — see below).
 
 ## Features
 
 - `@TranslatableColumn()` composes TypeORM's `@Column()`.
 - PostgreSQL `jsonb`, MySQL `json`, and MongoDB embedded-object storage.
-- Locale resolution from query, header, or `Accept-Language`.
+- Locale resolution from query, header, or `Accept-Language`, or custom resolvers.
 - Request context powered by `AsyncLocalStorage`.
 - Automatic response localization with route-level opt-out.
 - Configurable locale fallback chain.
@@ -43,12 +78,36 @@ import { TranslatableModule } from 'nestjs-translatable';
 export class AppModule {}
 ```
 
+`TranslatableModule` is registered as a **global** module: it applies its
+locale-resolution middleware to every route and registers the response
+interceptor once for the whole app, so you only call `forRoot`/`forRootAsync`
+in your root module.
+
+Use `forRootAsync` when the options depend on other providers (e.g. reading
+supported locales from a config service):
+
+```ts
+TranslatableModule.forRootAsync({
+  imports: [ConfigModule],
+  inject: [ConfigService],
+  useFactory: (config: ConfigService) => ({
+    defaultLocale: config.get('DEFAULT_LOCALE'),
+    supportedLocales: config.get('SUPPORTED_LOCALES'),
+  }),
+});
+```
+
 The default locale lookup order is:
 
-1. `?lang=nl`
-2. `x-language: nl`
-3. `Accept-Language`
-4. configured default locale
+1. Custom `localeResolvers` (if configured)
+2. `?lang=nl`
+3. `x-language: nl`
+4. `Accept-Language`
+5. configured default locale
+
+Each candidate is normalized against `supportedLocales` (exact match → base
+language match, e.g. `en-US` → `en` → default locale), unless
+`strictLocales: false`.
 
 ## Define an entity
 
@@ -95,7 +154,8 @@ details: TranslationMap;
 ```
 
 The column type is explicit because decorators execute before Nest module
-configuration is initialized.
+configuration is initialized, so it can't be inferred from the configured
+driver at decoration time.
 
 ## Store translations
 
@@ -126,7 +186,29 @@ export class ProductsService {
 }
 ```
 
-The service also provides `resolve`, `setMany`, and `remove`.
+- `set(entity, property, locale, value)` writes a single locale without
+  touching the others.
+- `setMany(entity, property, values)` writes several locales at once.
+- `remove(entity, property, locale)` deletes a single locale from the map.
+- `resolve(value, locale?, fallbackLocale?, strategy?)` resolves a
+  translation map to a single value using the same candidate order as the
+  response interceptor (exact locale → base language → fallback locale →
+  module default locale), applying `fallbackStrategy` if nothing matches.
+
+All of `set`/`setMany`/`remove` validate that the locale is in
+`supportedLocales` (unless `strictLocales: false`) and reject locales
+containing `.` or `$` (unsafe for MongoDB embedded-document paths). They also
+throw if the target property no longer holds an object — see the
+`mutateResponses` footgun below.
+
+## Reading the current locale in a handler
+
+```ts
+@Get()
+findAll(@Locale() locale: string) {
+  // locale resolved for this request, e.g. 'nl'
+}
+```
 
 ## Response formatting
 
@@ -170,12 +252,18 @@ findForEditor() {}
 exportData() {}
 ```
 
-`TranslationsWithRaw()` produces both `details` and `detailsTranslations`.
+- `@RawTranslations()` returns the untouched translation map instead of a
+  resolved string.
+- `@TranslationsWithRaw()` produces both `details` (resolved) and
+  `detailsTranslations` (raw map).
+- `@SkipTranslation()` disables the interceptor entirely for that route.
+- `@LocalizedTranslations()` explicitly forces the default resolved-string
+  behavior, useful when overriding a controller-level default.
 
 ## Query translated values
 
 Normal entity reads are localized after hydration. Use
-`TranslationQueryService` when sorting or selecting by a translation:
+`TranslationQueryService` when sorting or filtering by a translation in SQL:
 
 ```ts
 const query = this.products.createQueryBuilder('product');
@@ -198,29 +286,20 @@ return query.getMany();
 ```
 
 The PostgreSQL adapter generates a parameterized `COALESCE(column ->> locale,
-column ->> fallback)` expression. The MySQL adapter uses `JSON_EXTRACT`.
+column ->> fallback)` expression. The MySQL/MariaDB adapter uses
+`COALESCE(JSON_UNQUOTE(JSON_EXTRACT(...)), ...)`. The adapter is picked
+automatically from `builder.connection.options.type`.
 
 MongoDB applications should use aggregation expressions such as `$ifNull`
-because TypeORM's SQL `QueryBuilder` is not available for MongoDB.
-
-## Publishing
-
-1. Change the package scope and repository URLs in `package.json` if needed.
-2. Create the npm package or organization matching the selected scope.
-3. Add an `NPM_TOKEN` secret to the GitHub repository, or configure npm trusted
-   publishing for the workflow.
-4. Run `npm version patch`, `minor`, or `major`.
-5. Push the version commit and tag.
-6. Create a GitHub Release from that tag.
-
-The release workflow validates and publishes the package with npm provenance.
+because TypeORM's SQL `QueryBuilder` is not available for MongoDB — there is
+intentionally no MongoDB query adapter.
 
 ## Security
 
 - Supported locales are allow-listed by default.
 - MongoDB-unsafe locale characters (`.` and `$`) are rejected on writes.
-- SQL locale values are passed as parameters.
-- Query aliases and column names are validated as SQL identifiers.
+- SQL locale values are passed as parameters, never string-interpolated.
+- Query aliases and column names are validated as safe SQL identifiers.
 - The response transformer clones values by default to avoid saving localized
   strings over translation maps.
 - `mutateResponses: true` returns the same entity instances it received, so
@@ -238,6 +317,25 @@ The release workflow validates and publishes the package with npm provenance.
   metadata plugin) commonly don't, which silently drops later constructor
   parameters instead of throwing. Explicit tokens work regardless of the
   consumer's build tool.
+
+## Development
+
+```bash
+npm test              # vitest run — fast, DB-free unit tests
+npm run lint           # eslint
+npm run typecheck      # tsc --noEmit
+npm run build          # tsc -> dist/
+npm run validate       # format:check + lint + typecheck + test + build
+```
+
+Integration tests against real Postgres/MySQL, plus a runnable demo app, live
+in `example/`:
+
+```bash
+docker compose up -d
+cd example && npm install && npm test
+docker compose down
+```
 
 ## License
 
