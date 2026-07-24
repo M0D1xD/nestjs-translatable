@@ -1,3 +1,10 @@
+# [1.1.0](https://github.com/M0D1xD/nestjs-translatable/compare/v1.0.0...v1.1.0) (2026-07-24)
+
+
+### Features
+
+* **migration:** generate no-data-loss migrations for translatable columns ([8578acf](https://github.com/M0D1xD/nestjs-translatable/commit/8578acfeaebf48d6c24f9b83c63f2d6eb7b819d5))
+
 # 1.0.0 (2026-07-23)
 
 
